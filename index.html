@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GameZone - Simple Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              primary: 'var(--primary)',
+              secondary: 'var(--secondary)',
+              accent: 'var(--accent)',
+              dark: 'var(--dark)',
+              light: 'var(--light)',
+              gray: {
+                DEFAULT: 'var(--gray)'
+              },
+              'text-primary': 'var(--text-primary)',
+              'text-light': 'var(--text-light)',
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --primary: #4a6fa5;
+        --secondary: #6b8cbc;
+        --accent: #ff6b6b;
+        --dark: #2c3e50;
+        --light: #f5f7fa;
+        --gray: #e0e0e0;
+        --text-primary: #333333;
+        --text-light: #ffffff;
+      }
+
+      .dark {
+        --primary: #2c3e50;
+        --secondary: #34495e;
+        --accent: #ff9e7d;
+        --dark: #1a252f;
+        --light: #2c3e50;
+        --gray: #4a6572;
+        --text-primary: #ecf0f1;
+        --text-light: #ecf0f1;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
