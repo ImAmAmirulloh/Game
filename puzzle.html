@@ -6,14 +6,14 @@
     <title>Custom Jigsaw Puzzle</title>
     <style>
         :root {
-            --bg-color: #a07865; /* Warna default mirip screenshot */
+            --bg-color: #a07865;
         }
         body {
             margin: 0;
             padding: 0;
             background-color: var(--bg-color);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow: hidden; /* Mencegah scroll saat drag */
+            overflow: hidden;
             touch-action: none;
         }
 
@@ -58,14 +58,13 @@
         .piece {
             position: absolute;
             cursor: grab;
-            /* Drop shadow meniru efek 3D. Saat menyatu, posisi pixel-perfect membuatnya terlihat membaur */
             filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.6)); 
             user-select: none;
             -webkit-user-drag: none;
         }
         .piece:active {
             cursor: grabbing;
-            z-index: 999 !important; /* Bawa ke depan saat di-drag */
+            z-index: 999 !important;
         }
         
         /* Modal History */
@@ -149,7 +148,7 @@
         let pieces = [];
         let groupedPieces = {}; 
         let nextGroupId = 1;
-        let snapTolerance = 20; // Jarak pixel untuk snap
+        let snapTolerance = 20; 
         
         let timerInterval;
         let secondsElapsed = 0;
@@ -157,19 +156,16 @@
 
         let base64ImageThumb = "";
 
-        // Ganti Tema Background
         themeColor.addEventListener('input', (e) => {
             document.documentElement.style.setProperty('--bg-color', e.target.value);
         });
 
-        // Upload Gambar
         imageUpload.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function(event) {
                     puzzleImage.src = event.target.result;
-                    // Buat thumbnail untuk history (hindari kuota localStorage penuh)
                     createThumbnail(event.target.result);
                 };
                 reader.readAsDataURL(file);
@@ -189,7 +185,6 @@
             img.src = src;
         }
 
-        // Mulai Game
         startBtn.addEventListener('click', () => {
             if (!puzzleImage.src) {
                 alert("Silakan upload gambar terlebih dahulu!");
@@ -216,7 +211,6 @@
             const cols = parseInt(colsInput.value);
             const rows = parseInt(rowsInput.value);
 
-            // Tentukan ukuran board agar gambar proporsional
             const boardWidth = window.innerWidth * 0.8;
             const boardHeight = window.innerHeight * 0.7;
             
@@ -238,16 +232,51 @@
             generatePieces(cols, rows, pieceW, pieceH, finalW, finalH);
         }
 
+        // Fungsi baru untuk menyebarkan kepingan di margin pinggir
+        function getEdgePosition(pieceW, pieceH) {
+            const boardW = window.innerWidth;
+            const boardH = window.innerHeight - 60; // Kurangi tinggi toolbar
+            
+            // Definisikan ketebalan margin pinggir (sekitar 20% dari layar atau minimal 120px)
+            const marginX = Math.max(120, boardW * 0.2); 
+            const marginY = Math.max(120, boardH * 0.2);  
+
+            let x, y;
+            // Pilih acak salah satu dari 4 sisi layar: 0 (Atas), 1 (Bawah), 2 (Kiri), 3 (Kanan)
+            const edge = Math.floor(Math.random() * 4); 
+
+            if (edge === 0) { 
+                // Zona Atas
+                x = Math.random() * (boardW - pieceW);
+                y = Math.random() * marginY;
+            } else if (edge === 1) { 
+                // Zona Bawah
+                x = Math.random() * (boardW - pieceW);
+                y = boardH - marginY + (Math.random() * (marginY - pieceH));
+            } else if (edge === 2) { 
+                // Zona Kiri
+                x = Math.random() * marginX;
+                y = Math.random() * (boardH - pieceH);
+            } else { 
+                // Zona Kanan
+                x = boardW - marginX + (Math.random() * (marginX - pieceW));
+                y = Math.random() * (boardH - pieceH);
+            }
+
+            // Fallback memastikan kepingan tidak keluar layar (out of bounds)
+            return { 
+                x: Math.max(0, Math.min(x, boardW - pieceW)), 
+                y: Math.max(0, Math.min(y, boardH - pieceH)) 
+            };
+        }
+
         function generatePieces(cols, rows, pieceW, pieceH, finalW, finalH) {
-            // Skala gambar ke ukuran final
             const canvasImg = document.createElement('canvas');
             canvasImg.width = finalW;
             canvasImg.height = finalH;
             const ctxImg = canvasImg.getContext('2d');
             ctxImg.drawImage(puzzleImage, 0, 0, finalW, finalH);
 
-            // Generate matrix untuk bentuk konektor puzzle (Tab)
-            // 0: rata, 1: tonjolan (out), -1: lubang (in)
             const tabs = [];
             for (let r = 0; r < rows; r++) {
                 tabs[r] = [];
@@ -265,16 +294,13 @@
 
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
-                    // Beri margin lebih pada canvas kepingan untuk memuat tonjolan
                     const canvas = document.createElement('canvas');
                     canvas.width = pieceW + tabSize * 2;
                     canvas.height = pieceH + tabSize * 2;
                     const ctx = canvas.getContext('2d');
 
-                    // Gambar Path Jigsaw
                     drawJigsawPath(ctx, pieceW, pieceH, tabSize, tabs[r][c]);
 
-                    // Kliping & gambar dari sumber
                     ctx.clip();
                     ctx.drawImage(canvasImg, 
                         c * pieceW - tabSize, r * pieceH - tabSize, 
@@ -282,17 +308,13 @@
                         0, 0, canvas.width, canvas.height
                     );
 
-                    // Buat elemen DOM
                     canvas.className = 'piece';
                     
-                    // Acak posisi awal
-                    const startX = Math.random() * (window.innerWidth - canvas.width);
-                    const startY = Math.random() * (window.innerHeight - canvas.height - 60);
+                    // Implementasi fungsi Edge Position yang baru
+                    const startPos = getEdgePosition(canvas.width, canvas.height);
+                    canvas.style.left = startPos.x + 'px';
+                    canvas.style.top = startPos.y + 'px';
 
-                    canvas.style.left = startX + 'px';
-                    canvas.style.top = startY + 'px';
-
-                    // Simpan data kepingan
                     const pieceData = {
                         el: canvas,
                         r: r,
@@ -313,33 +335,24 @@
             }
         }
 
-        // Fungsi menggambar kurva Jigsaw klasik (sederhana)
         function drawJigsawPath(ctx, w, h, tabSize, tabConfig) {
             ctx.beginPath();
             ctx.moveTo(tabSize, tabSize);
-
-            // Top
             if (tabConfig.top !== 0) {
                 ctx.lineTo(tabSize + w/2 - tabSize, tabSize);
                 ctx.arc(tabSize + w/2, tabSize, tabSize, Math.PI, 0, tabConfig.top === -1);
             }
             ctx.lineTo(tabSize + w, tabSize);
-
-            // Right
             if (tabConfig.right !== 0) {
                 ctx.lineTo(tabSize + w, tabSize + h/2 - tabSize);
                 ctx.arc(tabSize + w, tabSize + h/2, tabSize, -Math.PI/2, Math.PI/2, tabConfig.right === -1);
             }
             ctx.lineTo(tabSize + w, tabSize + h);
-
-            // Bottom
             if (tabConfig.bottom !== 0) {
                 ctx.lineTo(tabSize + w/2 + tabSize, tabSize + h);
                 ctx.arc(tabSize + w/2, tabSize + h, tabSize, 0, Math.PI, tabConfig.bottom === -1);
             }
             ctx.lineTo(tabSize, tabSize + h);
-
-            // Left
             if (tabConfig.left !== 0) {
                 ctx.lineTo(tabSize, tabSize + h/2 + tabSize);
                 ctx.arc(tabSize, tabSize + h/2, tabSize, Math.PI/2, -Math.PI/2, tabConfig.left === -1);
@@ -348,11 +361,10 @@
             ctx.closePath();
         }
 
-        // Logika Drag & Drop
         function addDragEvents(el, pieceData) {
             let isDragging = false;
             let startX, startY;
-            let initialPositions = []; // Menyimpan posisi awal semua piece dalam group
+            let initialPositions = []; 
 
             const startDrag = (e) => {
                 if (!gameActive) return;
@@ -362,7 +374,6 @@
                 startX = clientX;
                 startY = clientY;
 
-                // Naikkan z-index group yang di-drag
                 const group = groupedPieces[pieceData.groupId];
                 initialPositions = group.map(p => ({
                     el: p.el,
@@ -390,11 +401,8 @@
             const endDrag = () => {
                 if (!isDragging) return;
                 isDragging = false;
-                
-                // Kembalikan z-index
                 const group = groupedPieces[pieceData.groupId];
                 group.forEach(p => p.el.style.zIndex = '');
-
                 checkSnap(pieceData.groupId);
             };
 
@@ -407,7 +415,6 @@
             window.addEventListener('touchend', endDrag);
         }
 
-        // Logika Snapping / Menyatu (Hide Border Concept)
         function checkSnap(groupId) {
             const group = groupedPieces[groupId];
             let snapped = false;
@@ -417,15 +424,13 @@
                 const p1Rect = p1.el.getBoundingClientRect();
                 const boardRect = board.getBoundingClientRect();
                 
-                // Posisi riil p1 di board
                 const p1ActualX = p1Rect.left - boardRect.left;
                 const p1ActualY = p1Rect.top - boardRect.top;
 
                 for (let j = 0; j < pieces.length; j++) {
                     const p2 = pieces[j];
-                    if (p2.groupId === groupId) continue; // Skip jika sudah satu grup
+                    if (p2.groupId === groupId) continue; 
 
-                    // Cek selisih target secara matematis
                     const diffX = p2.correctX - p1.correctX;
                     const diffY = p2.correctY - p1.correctY;
 
@@ -433,11 +438,9 @@
                     const p2ActualX = p2Rect.left - boardRect.left;
                     const p2ActualY = p2Rect.top - boardRect.top;
 
-                    // Periksa apakah posisi aktualnya berdekatan sesuai seharusnya
                     if (Math.abs((p2ActualX - p1ActualX) - diffX) < snapTolerance &&
                         Math.abs((p2ActualY - p1ActualY) - diffY) < snapTolerance) {
                         
-                        // SNAP! Satukan p1 group dan p2 group
                         mergeGroups(groupId, p2.groupId, p1ActualX, p1ActualY, p1.correctX, p1.correctY);
                         snapped = true;
                         break;
@@ -445,7 +448,6 @@
                 }
                 if (snapped) break;
             }
-
             checkVictory();
         }
 
@@ -454,22 +456,17 @@
             const group2 = groupedPieces[gId2];
 
             group2.forEach(p2 => {
-                // Hitung posisi baru p2 berdasarkan referensi p1 yang sudah pas
                 const targetX = refActualX + (p2.correctX - refCorrectX);
                 const targetY = refActualY + (p2.correctY - refCorrectY);
                 
                 p2.el.style.left = targetX + 'px';
                 p2.el.style.top = targetY + 'px';
-                
-                // Hilangkan efek border shadow yang mencolok karena mereka sudah menyatu
-                // Ini menciptakan efek "Hide Border after match" karena canvas saling tumpang tindih sempurna
                 p2.el.style.filter = 'drop-shadow(1px 1px 1px rgba(0,0,0,0.3))'; 
                 
                 p2.groupId = gId1;
                 group1.push(p2);
             });
 
-            // Update border untuk grup pertama juga
             group1.forEach(p1 => {
                  p1.el.style.filter = 'drop-shadow(1px 1px 1px rgba(0,0,0,0.3))';
             });
@@ -489,7 +486,6 @@
             }
         }
 
-        // Fungsi Waktu & History
         function updateTimerDisplay() {
             const m = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
             const s = String(secondsElapsed % 60).padStart(2, '0');
@@ -504,11 +500,10 @@
                 pieces: `${colsInput.value} x ${rowsInput.value}`,
                 time: timerDisplay.innerText
             };
-            history.unshift(record); // Tambah di awal
+            history.unshift(record);
             localStorage.setItem('puzzleHistory', JSON.stringify(history));
         }
 
-        // Tampilkan Modal History
         const historyBtn = document.getElementById('history-btn');
         const historyModal = document.getElementById('history-modal');
         const modalOverlay = document.getElementById('modal-overlay');
